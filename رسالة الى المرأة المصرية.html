@@ -1,0 +1,2708 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>رسالة إلى المرأة المصرية - اختبار إلكتروني</title>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.4/firebase-app-compat.js">
+    </script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.4/firebase-auth-compat.js">
+    </script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore-compat.js">
+    </script>
+
+    <style>
+        /* ===== RESET & BASE ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        :root {
+            --primary: #4ECDC4;
+            --secondary: #FFD93D;
+            --danger: #FF6B6B;
+            --bg-dark: #0A0E27;
+            --bg-panel: #131933;
+            --border-panel: #252D50;
+            --text-light: #E8EDF5;
+            --text-dim: #8892B0;
+            --glass-bg: rgba(19, 25, 51, 0.75);
+            --shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+            --radius: 20px;
+            --transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            --font: 'Segoe UI', 'Tahoma', system-ui, sans-serif;
+        }
+        html {
+            scroll-behavior: smooth;
+        }
+        body {
+            font-family: var(--font);
+            background: var(--bg-dark);
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background-image: radial-gradient(ellipse at 20% 50%, #1a2340 0%, #0A0E27 70%);
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 12px;
+        }
+
+        /* ===== GLASS PANEL ===== */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(18px) saturate(1.2);
+            -webkit-backdrop-filter: blur(18px) saturate(1.2);
+            border: 1px solid rgba(78, 205, 196, 0.15);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            width: 100%;
+            max-width: 920px;
+            padding: 28px 32px 24px;
+            position: relative;
+            transition: var(--transition);
+        }
+        .glass-panel.quiz-container {
+            padding: 0 0 20px 0;
+            overflow: hidden;
+        }
+
+        /* ===== TOP BAR ===== */
+        .top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px 16px;
+            padding: 12px 20px 14px;
+            border-bottom: 1px solid var(--border-panel);
+            background: rgba(19, 25, 51, 0.5);
+            border-radius: var(--radius) var(--radius) 0 0;
+        }
+        .top-bar .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1.05rem;
+            color: var(--primary);
+            letter-spacing: 0.3px;
+        }
+        .top-bar .brand span {
+            color: var(--text-light);
+            font-weight: 400;
+        }
+        .top-bar .badges {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 14px;
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 4px 14px;
+            border-radius: 40px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-dim);
+            cursor: default;
+            transition: var(--transition);
+            white-space: nowrap;
+        }
+        .badge.primary {
+            color: var(--primary);
+            border-color: rgba(78, 205, 196, 0.3);
+            background: rgba(78, 205, 196, 0.08);
+        }
+        .badge.secondary {
+            color: var(--secondary);
+            border-color: rgba(255, 217, 61, 0.25);
+            background: rgba(255, 217, 61, 0.08);
+        }
+        .badge.danger {
+            color: var(--danger);
+            border-color: rgba(255, 107, 107, 0.25);
+            background: rgba(255, 107, 107, 0.08);
+        }
+        .badge.clickable {
+            cursor: pointer;
+        }
+        .badge.clickable:hover {
+            background: rgba(255, 255, 255, 0.12);
+            transform: scale(1.03);
+        }
+        .badge .icon {
+            font-size: 1rem;
+            line-height: 1;
+        }
+        .badge .online-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4ade80;
+            margin-left: 4px;
+            animation: pulse-dot 1.8s infinite;
+        }
+        .badge .online-dot.offline {
+            background: var(--danger);
+            animation: none;
+        }
+        @keyframes pulse-dot {
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.4;
+                transform: scale(0.8);
+            }
+        }
+
+        /* ===== CONNECTION BANNER ===== */
+        .connection-banner {
+            display: none;
+            background: rgba(255, 107, 107, 0.15);
+            border: 1px solid var(--danger);
+            border-radius: 12px;
+            padding: 10px 18px;
+            margin: 12px 20px 0;
+            color: #ff8a8a;
+            font-size: 0.9rem;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .connection-banner.visible {
+            display: flex;
+        }
+        .connection-banner .retry-btn {
+            background: var(--danger);
+            border: none;
+            color: #fff;
+            padding: 4px 18px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .connection-banner .retry-btn:hover {
+            transform: scale(1.04);
+            opacity: 0.9;
+        }
+
+        /* ===== SLIDES WRAPPER ===== */
+        .slides-wrapper {
+            position: relative;
+            overflow: hidden;
+            padding: 4px 0;
+        }
+        .slide-track {
+            display: flex;
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            will-change: transform;
+        }
+        .slide {
+            min-width: 100%;
+            padding: 20px 24px 8px;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            pointer-events: none;
+        }
+        .slide.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .slide.active~.slide {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* ===== QUESTION ===== */
+        .question-text {
+            font-size: 1.15rem;
+            font-weight: 500;
+            line-height: 1.7;
+            margin-bottom: 22px;
+            color: #f0f4ff;
+            padding-right: 4px;
+        }
+        .question-text .q-num {
+            display: inline-block;
+            background: var(--primary);
+            color: #0A0E27;
+            font-weight: 700;
+            font-size: 0.75rem;
+            padding: 2px 12px;
+            border-radius: 30px;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+        .question-text .q-cat {
+            display: inline-block;
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 2px 12px;
+            border-radius: 30px;
+            background: rgba(255, 217, 61, 0.12);
+            color: var(--secondary);
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+
+        /* ===== OPTIONS ===== */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        @media (min-width: 600px) {
+            .options-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        .option-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 18px;
+            border-radius: 14px;
+            border: 1.5px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-light);
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            text-align: right;
+            line-height: 1.4;
+            font-family: var(--font);
+        }
+        .option-btn:hover:not(.disabled) {
+            background: rgba(78, 205, 196, 0.08);
+            border-color: rgba(78, 205, 196, 0.3);
+            transform: translateX(-4px);
+        }
+        .option-btn .letter {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.05);
+            font-weight: 700;
+            font-size: 0.8rem;
+            flex-shrink: 0;
+            color: var(--text-dim);
+            transition: var(--transition);
+        }
+        .option-btn.selected {
+            border-color: var(--primary);
+            background: rgba(78, 205, 196, 0.12);
+            box-shadow: 0 0 0 3px rgba(78, 205, 196, 0.15);
+        }
+        .option-btn.selected .letter {
+            background: var(--primary);
+            color: #0A0E27;
+        }
+        .option-btn.correct-reveal {
+            border-color: var(--primary) !important;
+            background: rgba(78, 205, 196, 0.18) !important;
+        }
+        .option-btn.correct-reveal .letter {
+            background: var(--primary) !important;
+            color: #0A0E27 !important;
+        }
+        .option-btn.wrong-reveal {
+            border-color: var(--danger) !important;
+            background: rgba(255, 107, 107, 0.15) !important;
+        }
+        .option-btn.wrong-reveal .letter {
+            background: var(--danger) !important;
+            color: #fff !important;
+        }
+        .option-btn.disabled {
+            cursor: default;
+            opacity: 0.7;
+        }
+        .option-btn.disabled:hover {
+            transform: none;
+        }
+
+        /* ===== EXPLANATION ===== */
+        .explanation-box {
+            display: none;
+            margin-top: 12px;
+            padding: 14px 18px;
+            border-radius: 14px;
+            background: rgba(78, 205, 196, 0.06);
+            border: 1px solid rgba(78, 205, 196, 0.15);
+            font-size: 0.9rem;
+            line-height: 1.7;
+            color: #c8d6e5;
+        }
+        .explanation-box.visible {
+            display: block;
+        }
+        .explanation-box .label {
+            font-weight: 700;
+            color: var(--primary);
+            display: block;
+            margin-bottom: 4px;
+            font-size: 0.8rem;
+        }
+
+        /* ===== BOTTOM BAR ===== */
+        .bottom-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 20px 8px;
+            border-top: 1px solid var(--border-panel);
+            margin-top: 6px;
+        }
+        .bottom-bar .nav-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 22px;
+            border-radius: 40px;
+            border: none;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: var(--font);
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-light);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        }
+        .btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: #0A0E27;
+            border-color: var(--primary);
+        }
+        .btn-primary:hover:not(:disabled) {
+            background: #3dbdb5;
+            border-color: #3dbdb5;
+        }
+        .btn-secondary {
+            background: var(--secondary);
+            color: #0A0E27;
+            border-color: var(--secondary);
+        }
+        .btn-secondary:hover:not(:disabled) {
+            background: #f0c830;
+            border-color: #f0c830;
+        }
+        .btn-danger {
+            background: var(--danger);
+            color: #fff;
+            border-color: var(--danger);
+        }
+        .btn-danger:hover:not(:disabled) {
+            background: #e55a5a;
+            border-color: #e55a5a;
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        .btn-outline:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .btn-sm {
+            padding: 5px 14px;
+            font-size: 0.78rem;
+        }
+
+        /* ===== PROGRESS ===== */
+        .progress-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.8rem;
+            color: var(--text-dim);
+        }
+        .progress-track {
+            width: 100px;
+            height: 4px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+        }
+        .progress-track .fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 10px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            transition: width 0.5s ease;
+        }
+
+        /* ===== START / LOGIN ===== */
+        .start-screen {
+            padding: 28px 20px 16px;
+            text-align: center;
+        }
+        .start-screen h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 6px;
+        }
+        .start-screen .sub {
+            color: var(--text-dim);
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+        }
+        .start-screen .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            max-width: 540px;
+            margin: 0 auto 24px;
+            text-align: center;
+        }
+        .start-screen .meta-item {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 14px;
+            padding: 12px 8px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .start-screen .meta-item .label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            letter-spacing: 0.5px;
+        }
+        .start-screen .meta-item .value {
+            font-weight: 600;
+            margin-top: 2px;
+            color: #f0f4ff;
+        }
+
+        .student-login {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            max-width: 460px;
+            margin: 0 auto;
+        }
+        .student-login input {
+            flex: 1;
+            min-width: 180px;
+            padding: 10px 18px;
+            border-radius: 40px;
+            border: 1px solid var(--border-panel);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-light);
+            font-size: 0.95rem;
+            font-family: var(--font);
+            transition: var(--transition);
+            text-align: center;
+        }
+        .student-login input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(78, 205, 196, 0.15);
+        }
+        .student-login input::placeholder {
+            color: var(--text-dim);
+            font-size: 0.85rem;
+        }
+
+        /* ===== TEACHER PANEL ===== */
+        .teacher-toggle {
+            margin-top: 18px;
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            cursor: pointer;
+            transition: var(--transition);
+            border: none;
+            background: none;
+            font-family: var(--font);
+            text-decoration: underline dotted;
+            opacity: 0.5;
+        }
+        .teacher-toggle:hover {
+            opacity: 1;
+            color: var(--primary);
+        }
+
+        .teacher-panel {
+            display: none;
+            margin-top: 24px;
+            padding: 20px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-panel);
+            text-align: right;
+        }
+        .teacher-panel.visible {
+            display: block;
+        }
+        .teacher-panel h3 {
+            color: var(--secondary);
+            margin-bottom: 12px;
+            font-size: 1.1rem;
+        }
+        .teacher-panel .t-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 12px;
+            align-items: center;
+        }
+        .teacher-panel label {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            min-width: 80px;
+        }
+        .teacher-panel input,
+        .teacher-panel textarea {
+            flex: 1;
+            min-width: 140px;
+            padding: 8px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border-panel);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-light);
+            font-family: var(--font);
+            font-size: 0.85rem;
+            transition: var(--transition);
+        }
+        .teacher-panel input:focus,
+        .teacher-panel textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        .teacher-panel textarea {
+            min-height: 70px;
+            resize: vertical;
+        }
+        .teacher-panel .t-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 6px;
+        }
+        .teacher-panel .student-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+            margin-top: 12px;
+        }
+        .teacher-panel .student-table th,
+        .teacher-panel .student-table td {
+            padding: 6px 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            text-align: center;
+        }
+        .teacher-panel .student-table th {
+            color: var(--text-dim);
+            font-weight: 600;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .teacher-panel .student-table .status-badge {
+            display: inline-block;
+            padding: 1px 12px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        .status-badge.waiting {
+            background: rgba(255, 217, 61, 0.12);
+            color: var(--secondary);
+        }
+        .status-badge.active {
+            background: rgba(78, 205, 196, 0.12);
+            color: var(--primary);
+        }
+        .status-badge.done {
+            background: rgba(74, 222, 128, 0.12);
+            color: #4ade80;
+        }
+
+        /* ===== RESULTS ===== */
+        .results-screen {
+            padding: 20px 16px 8px;
+        }
+        .results-screen .score-ring {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .results-screen .score-ring .circle {
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.4rem;
+            font-weight: 700;
+            background: conic-gradient(var(--primary) 0%, var(--bg-panel) 0%);
+            border: 4px solid var(--border-panel);
+            position: relative;
+        }
+        .results-screen .score-ring .circle .inner {
+            background: var(--bg-dark);
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            line-height: 1.2;
+        }
+        .results-screen .score-ring .circle .inner small {
+            font-size: 0.7rem;
+            font-weight: 400;
+            color: var(--text-dim);
+        }
+        .results-screen .cat-breakdown {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 10px;
+            margin: 14px 0 18px;
+        }
+        .results-screen .cat-breakdown .cat-item {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 14px;
+            padding: 10px 12px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .results-screen .cat-breakdown .cat-item .cat-name {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .results-screen .cat-breakdown .cat-item .cat-score {
+            font-weight: 700;
+            font-size: 1.2rem;
+            margin-top: 2px;
+        }
+        .results-screen .action-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 14px;
+        }
+
+        /* ===== CERTIFICATE PREVIEW ===== */
+        .cert-preview {
+            display: none;
+            margin: 16px auto 0;
+            max-width: 500px;
+            background: #1a2040;
+            border-radius: 16px;
+            padding: 24px 28px;
+            border: 2px solid var(--secondary);
+            text-align: center;
+            position: relative;
+        }
+        .cert-preview.visible {
+            display: block;
+        }
+        .cert-preview .cert-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--secondary);
+        }
+        .cert-preview .cert-name {
+            font-size: 1.6rem;
+            font-weight: 700;
+            margin: 8px 0 4px;
+            color: #fff;
+        }
+        .cert-preview .cert-detail {
+            font-size: 0.85rem;
+            color: var(--text-dim);
+        }
+        .cert-preview .cert-sign {
+            margin-top: 12px;
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            padding-top: 12px;
+        }
+
+        /* ===== MAP MODAL ===== */
+        .map-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            padding: 20px;
+        }
+        .map-modal.visible {
+            display: flex;
+        }
+        .map-modal .map-content {
+            background: var(--bg-panel);
+            border-radius: var(--radius);
+            padding: 24px 28px;
+            max-width: 480px;
+            width: 100%;
+            border: 1px solid var(--border-panel);
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .map-modal .map-content h3 {
+            margin-bottom: 14px;
+            color: var(--primary);
+        }
+        .map-modal .map-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+            gap: 8px;
+        }
+        .map-modal .map-grid .map-dot {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 0;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--text-dim);
+            transition: var(--transition);
+            cursor: pointer;
+        }
+        .map-modal .map-grid .map-dot.answered {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: rgba(78, 205, 196, 0.08);
+        }
+        .map-modal .map-grid .map-dot.current {
+            border-color: var(--secondary);
+            color: var(--secondary);
+            background: rgba(255, 217, 61, 0.08);
+        }
+        .map-modal .map-grid .map-dot:hover {
+            transform: scale(1.05);
+            background: rgba(255, 255, 255, 0.08);
+        }
+        .map-modal .close-map {
+            margin-top: 16px;
+            width: 100%;
+        }
+
+        /* ===== CHEAT WARNING ===== */
+        .cheat-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .cheat-overlay.visible {
+            display: flex;
+        }
+        .cheat-overlay .cheat-box {
+            background: var(--bg-panel);
+            border-radius: var(--radius);
+            padding: 30px 32px;
+            max-width: 420px;
+            width: 100%;
+            border: 2px solid var(--danger);
+            text-align: center;
+        }
+        .cheat-overlay .cheat-box h2 {
+            color: var(--danger);
+            margin-bottom: 8px;
+        }
+        .cheat-overlay .cheat-box p {
+            color: var(--text-dim);
+            font-size: 0.9rem;
+            margin-bottom: 16px;
+        }
+        .cheat-overlay .cheat-box .btn {
+            background: var(--danger);
+            color: #fff;
+            border-color: var(--danger);
+        }
+
+        /* ===== CONFETTI CANVAS ===== */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9999;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ===== UTILITY ===== */
+        .hidden {
+            display: none !important;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .mt-8 {
+            margin-top: 8px;
+        }
+        .mt-16 {
+            margin-top: 16px;
+        }
+        .gap-8 {
+            gap: 8px;
+        }
+        .flex-center {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 640px) {
+            .glass-panel {
+                padding: 12px 12px 16px;
+                border-radius: 16px;
+            }
+            .glass-panel.quiz-container {
+                padding: 0 0 12px 0;
+            }
+            .top-bar {
+                padding: 10px 12px 12px;
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .top-bar .badges {
+                justify-content: center;
+            }
+            .slide {
+                padding: 12px 14px 4px;
+            }
+            .question-text {
+                font-size: 1rem;
+            }
+            .option-btn {
+                padding: 10px 14px;
+                font-size: 0.85rem;
+            }
+            .bottom-bar {
+                padding: 10px 14px 4px;
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .bottom-bar .nav-group {
+                justify-content: center;
+            }
+            .btn {
+                padding: 6px 16px;
+                font-size: 0.78rem;
+            }
+            .start-screen h1 {
+                font-size: 1.5rem;
+            }
+            .student-login {
+                flex-direction: column;
+            }
+            .student-login input {
+                min-width: unset;
+                width: 100%;
+            }
+            .teacher-panel .t-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .results-screen .score-ring .circle {
+                width: 100px;
+                height: 100px;
+                font-size: 1.8rem;
+            }
+            .results-screen .score-ring .circle .inner {
+                width: 76px;
+                height: 76px;
+            }
+            .cert-preview {
+                padding: 16px 18px;
+            }
+            .cert-preview .cert-name {
+                font-size: 1.2rem;
+            }
+            .map-modal .map-content {
+                padding: 16px;
+            }
+        }
+        @media (max-width: 400px) {
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+            .top-bar .brand {
+                font-size: 0.9rem;
+            }
+            .badge {
+                font-size: 0.7rem;
+                padding: 2px 10px;
+            }
+        }
+
+        /* ===== LOADING SPINNER ===== */
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ====== MAIN APP ====== -->
+    <div id="app" class="glass-panel quiz-container">
+
+        <!-- TOP BAR -->
+        <div class="top-bar" id="topBar">
+            <div class="brand">
+                📘 <span id="examTitle">رسالة إلى المرأة المصرية</span>
+            </div>
+            <div class="badges">
+                <span class="badge" id="slideCounter">الشريحة 1 / 18</span>
+                <span class="badge clickable" id="progressBadge" title="انقر لخريطة الأسئلة">
+                    📊 <span id="progressText">0/18</span>
+                </span>
+                <span class="badge primary" id="timerBadge">
+                    ⏱ <span id="timerDisplay">15:00</span>
+                </span>
+                <span class="badge secondary" id="streakBadge">
+                    🔥 <span id="streakDisplay">0</span>
+                </span>
+                <span class="badge" id="connectionBadge">
+                    <span class="online-dot" id="connDot"></span>
+                    <span id="connLabel">متصل</span>
+                </span>
+            </div>
+        </div>
+
+        <!-- CONNECTION BANNER -->
+        <div class="connection-banner" id="connBanner">
+            <span>⚠️ انقطاع الاتصال بالخادم. بعض الميزات غير متاحة.</span>
+            <button class="retry-btn" id="retryConnBtn">إعادة المحاولة</button>
+        </div>
+
+        <!-- SLIDES -->
+        <div class="slides-wrapper" id="slidesWrapper">
+            <div class="slide-track" id="slideTrack">
+                <!-- slides injected by JS -->
+            </div>
+        </div>
+
+        <!-- BOTTOM BAR -->
+        <div class="bottom-bar" id="bottomBar">
+            <div class="nav-group">
+                <button class="btn btn-outline btn-sm" id="prevBtn" disabled>➜ السابق</button>
+                <button class="btn btn-primary btn-sm" id="nextBtn">التالي ➜</button>
+                <button class="btn btn-danger btn-sm hidden" id="finishBtn">إنهاء الاختبار</button>
+            </div>
+            <div class="progress-wrap">
+                <span id="progressLabel">0%</span>
+                <div class="progress-track">
+                    <div class="fill" id="progressFill"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ====== START SCREEN (inside slides) ====== -->
+        <!-- Will be injected as slide 0 -->
+
+        <!-- ====== RESULTS SCREEN (inside slides) ====== -->
+        <!-- Will be injected as last slide -->
+
+        <!-- ====== MAP MODAL ====== -->
+        <div class="map-modal" id="mapModal">
+            <div class="map-content">
+                <h3>🗺️ خريطة الأسئلة</h3>
+                <div class="map-grid" id="mapGrid"></div>
+                <button class="btn btn-outline close-map" id="closeMapBtn">إغلاق</button>
+            </div>
+        </div>
+
+        <!-- ====== CHEAT OVERLAY ====== -->
+        <div class="cheat-overlay" id="cheatOverlay">
+            <div class="cheat-box">
+                <h2>⚠️ تنبيه</h2>
+                <p>تم تسجيل محاولة غش. الرجاء البقاء في صفحة الاختبار.</p>
+                <button class="btn" id="cheatAckBtn">فهمت</button>
+            </div>
+        </div>
+
+        <!-- ====== CONFETTI CANVAS ====== -->
+        <canvas id="confetti-canvas"></canvas>
+
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- ====== MAIN SCRIPT ====== -->
+    <script type="module">
+        // ================================================================
+        // 1. CONFIGURATION (قابلة للتخصيص)
+        // ================================================================
+        const CONFIG = {
+            examName: 'رسالة إلى المرأة المصرية',
+            subject: 'لنعمات أحمد فؤاد',
+            grade: 'الأول الاعدادي – الفصل الدراسي الأول',
+            teacher: 'أ/ محمود أبو جمعة',
+            defaultDuration: 15, // minutes
+            firebase: {
+                apiKey: "AIzaSyDummyKeyReplaceMe",
+                authDomain: "your-project.firebaseapp.com",
+                projectId: "your-project",
+                storageBucket: "your-project.appspot.com",
+                messagingSenderId: "000000000000",
+                appId: "1:000000000000:web:0000000000000000000000"
+            }
+        };
+
+        // ================================================================
+        // 2. QUESTIONS (18 أسئلة)
+        // ================================================================
+        const QUESTIONS = [{
+            id: 1,
+            category: 'comprehension',
+            categoryLabel: 'فهم واستيعاب',
+            text: 'ماذا قالت الكاتبة عن المرأة المصرية في بداية المقال؟',
+            options: [
+                'إنها رفعت الحضارة المصرية عبر الأجيال',
+                'إنها كانت سبباً في سقوط الحضارة',
+                'إنها لم تشارك في بناء الحضارة',
+                'إنها تأثرت سلباً بالحضارات الأخرى'
+            ],
+            correct: 0,
+            explanation: 'قالت الكاتبة: "إلى تلك التي رفعت التي المصرية منها منا لا عاليا (للمصرية) عَبْرَ الأَجْيَالِ" مما يدل على فخرها بدور المرأة المصرية في بناء الحضارة.'
+        }, {
+            id: 2,
+            category: 'linguistics',
+            categoryLabel: 'لغويات ومفردات',
+            text: 'معنى كلمة "عَرَاقَة" كما وردت في النص:',
+            options: ['القدم والثبات', 'الندرة', 'الرقة', 'العروبة'],
+            correct: 0,
+            explanation: '"عَرَاقَة" تعني القدم والثبات والأصالة، وتدل على عمق الجذور التاريخية للمرأة المصرية.'
+        }, {
+            id: 3,
+            category: 'comprehension',
+            categoryLabel: 'فهم واستيعاب',
+            text: 'بماذا شبهت الكاتبة نقاء المرأة المصرية؟',
+            options: ['نهر النيل', 'المعدن الكريم', 'الأرض الطيبة', 'رمال الصحراء'],
+            correct: 1,
+            explanation: 'شبهتها الكاتبة بـ "المعدن الكريم" حيث قالت: "فَظَلَّتْ كَمَا هِيَ سَلِيمَةٌ نَقِيَّةٌ كَالْمَعْدِنِ الكَرِيمِ".'
+        }, {
+            id: 4,
+            category: 'linguistics',
+            categoryLabel: 'لغويات ومفردات',
+            text: 'مضاد كلمة "سَلِيمَة" في النص:',
+            options: ['نَقِيَّة', 'عَلِيلَة', 'كَرِيمَة', 'وَفِيَّة'],
+            correct: 1,
+            explanation: '"سَلِيمَة" تعني المعافاة من العيوب، ومضادها "عَلِيلَة" التي تعني المريضة أو المعيبة.'
+        }, {
+            id: 5,
+            category: 'comprehension',
+            categoryLabel: 'فهم واستيعاب',
+            text: 'ما الذي يدل على أن المرأة المصرية لم تخدعها الأضواء؟',
+            options: [
+                'ظلت سليمة نقية كما هي',
+                'تغيرت مع الزمن',
+                'تأثرت بالحضارات الأخرى',
+                'فقدت هويتها'
+            ],
+            correct: 0,
+            explanation: 'قالت الكاتبة: "فَلَمْ تَخْدَعْها الأَضْوَاءُ، فَظَلَّتْ كَمَا هِيَ سَلِيمَةٌ نَقِيَّةٌ" مما يدل على ثباتها وعدم انخداعها.'
+        }, {
+            id: 6,
+            category: 'linguistics',
+            categoryLabel: 'لغويات ومفردات',
+            text: 'مفرد كلمة "الأجيال":',
+            options: ['جيل', 'جولة', 'جال', 'تجوال'],
+            correct: 0,
+            explanation: '"الأجيال" جمع "جيل" وهو القرن من الناس أو الطبقة من الزمن.'
+        }, {
+            id: 7,
+            category: 'comprehension',
+            categoryLabel: 'فهم واستيعاب',
+            text: 'ماذا حدث للوجه من الشمس حسب النص؟',
+            options: [
+                'احترق وتغير',
+                'لوحته الشمس ولكن بسمته رائع أسر',
+                'أصبح شاحباً',
+                'لم يتأثر بالشمس'
+            ],
+            correct: 1,
+            explanation: 'قالت الكاتبة: "لَوْحَتِ الشَّمْسُ مِنْهَا الْوَجْهِ، وَلَكِنَّهُ بِسَمْتِهِ رَائِعٌ أَسِرٌ" أي أن الشمس غيرت لون وجهها لكنه ظل جميلاً.'
+        }, {
+            id: 8,
+            category: 'linguistics',
+            categoryLabel: 'لغويات ومفردات',
+            text: 'كلمة في النص معناها "غيرت":',
+            options: ['لوحت', 'عرفت', 'ضوى', 'سحر'],
+            correct: 0,
+            explanation: '"لَوَحَت" تعني غيرت وأثرت، من قولها "لَوْحَتِ الشَّمْسُ مِنْهَا الْوَجْهِ".'
+        }, {
+            id: 9,
+            category: 'comprehension',
+            categoryLabel: 'فهم واستيعاب',
+            text: 'ماذا قالت الكاتبة عن يدي المرأة المصرية؟',
+            options: [
+                'إنهما تأخذان ولا تعطيان',
+                'إنهما عرقتا الأرض وهما خير من أيدٍ كثيرة تأخذ ولا تعطي',
+                'إنهما ضعيفتان',
+                'إنهما لا تعملان'
+            ],
+            correct: 1,
+            explanation: 'قالت: "وَعَرَفَتِ الْأَرْضُ مِنْهَا الْيَدَيْنِ... خَيْرٌ مِنْ أَيَادِ كَثِيرَةٍ تَأْخُذُ مِنْهَا وَلا تُعْطِي" تمدح يديها اللتين تعملان وتعطيان.'
+        }, {
+            id: 10,
+            category: 'linguistics',
+            categoryLabel: 'لغويات ومفردات',
+            text: 'مضاد كلمة "ذَلَّ" من النص:',
+            options: ['عَزَّ', 'ضَعُفَ', 'هَانَ', 'خَضَعَ'],
+            correct: 0,
+            explanation: '"ذَلَّ" تعني خضع وانحنى، ومضادها "عَزَّ" التي تعني قوي وامتنع.'
+        }, {
+            id: 11,
+            category: 'comprehension',
+            categoryLabel: 'فهم واستيعاب',
+            text: 'ما الذي يدل على قوة المرأة المصرية في مواجهة الفقر والزمن؟',
+            options: [
+                'إنها أقوى من القطر تفسه وأعظم من الزمن',
+                'إنها استسلمت للفقر',
+                'إنها تغيرت مع الزمن',
+                'إنها فقدت صبرها'
+            ],
+            correct: 0,
+            explanation: 'قالت: "إِنَّهَا أَقْوَى مِنَ الْقَطْرِ تَفْسِهِ، وَأَعْطَهُمْ مِنَ الزَّمَنِ" مما يدل على قوتها وصلابتها.'
+        }, {
+            id: 12,
+            category: 'comprehension',
+            categoryLabel: 'فهم واستيعاب',
+            text: 'كيف وصف النص المرأة المصرية من حيث الإباء والبلاء؟',
+            options: [
+                'كانت من وقاء وإباء وبلاء وصبر طويل',
+                'كانت ضعيفة أمام الصعاب',
+                'كانت تستسلم للبلاء',
+                'كانت تفر من المواقف الصعبة'
+            ],
+            correct: 0,
+            explanation: 'وصفها النص بأنها "مِنْ وَقَاءِ وَإِبَاءِ وَبَلَاءِ وَصَبْرِ طَوِيلٍ" مما يدل على قوتها وصبرها.'
+        }, {
+            id: 13,
+            category: 'linguistics',
+            categoryLabel: 'لغويات ومفردات',
+            text: 'مفرد كلمة "أياد" كما وردت في النص:',
+            options: ['يد', 'يدان', 'يدي', 'أيدي'],
+            correct: 0,
+            explanation: '"أياد" جمع "يد" وهي العضو الذي يعمل ويعطي.'
+        }, {
+            id: 14,
+            category: 'comprehension',
+            categoryLabel: 'فهم واستيعاب',
+            text: 'ما هو الدور الذي قامت به المرأة المصرية حسب النص؟',
+            options: [
+                'كانت إلهاً للفن ووحياً للشاعر ونموذجاً للرسام',
+                'كانت مجرد ربة منزل',
+                'كانت بعيدة عن الفن والإبداع',
+                'كانت تهمل دورها الثقافي'
+            ],
+            correct: 0,
+            explanation: 'قالت الكاتبة: "إِلَهًا لِلْفَنِ، وَوَحْيٌ لِلشَّاعِرِ، وَتَمْوَدَجٌ لِلرَّسَامِ" مما يبرز دورها الإبداعي والفني.'
+        }, {
+            id: 15,
+            category: 'deduction',
+            categoryLabel: 'استنتاج (صح/خطأ)',
+            text: 'تفخر الكاتبة بالمرأة المصرية ودورها في بناء الحضارة عبر الأجيال.',
+            options: ['صح', 'خطأ'],
+            correct: 0,
+            explanation: 'صحيح. تبدأ الكاتبة مقالها بالثناء على المرأة المصرية ودورها الحضاري عبر الأجيال.'
+        }, {
+            id: 16,
+            category: 'deduction',
+            categoryLabel: 'استنتاج (صح/خطأ)',
+            text: 'المرأة المصرية تعطى بمقدار ما تأخذ.',
+            options: ['صح', 'خطأ'],
+            correct: 1,
+            explanation: 'خطأ. قالت الكاتبة: "أَعْطَتْ أَضْعَافَ مَا أَخَذَتْ" أي أنها تعطي أضعاف ما تأخذ.'
+        }, {
+            id: 17,
+            category: 'deduction',
+            categoryLabel: 'استنتاج (صح/خطأ)',
+            text: 'بساطة المرأة المصرية لم تُخفي عنا عظمتها ولم تقلل من مكانتها.',
+            options: ['صح', 'خطأ'],
+            correct: 0,
+            explanation: 'صحيح. النص يؤكد أن بساطة المرأة المصرية لم تخف عظمتها ولم تقلل من مكانتها.'
+        }, {
+            id: 18,
+            category: 'deduction',
+            categoryLabel: 'استنتاج (صح/خطأ)',
+            text: 'تأثرت المرأة المصرية بالتغيرات التي صاحبت التاريخ المصري.',
+            options: ['صح', 'خطأ'],
+            correct: 0,
+            explanation: 'صحيح. النص يشير إلى أن المرأة المصرية تأثرت بالتغيرات التاريخية لكنها ظلت صامدة.'
+        }];
+
+        // ================================================================
+        // 3. STATE
+        // ================================================================
+        const state = {
+            currentSlide: 0,
+            totalSlides: QUESTIONS.length + 2, // + start + results
+            answers: {}, // { questionId: selectedIndex }
+            streak: 0,
+            maxStreak: 0,
+            cheatAttempts: 0,
+            examStarted: false,
+            examFinished: false,
+            timeRemaining: CONFIG.defaultDuration * 60, // seconds
+            timerInterval: null,
+            studentName: '',
+            studentCode: '',
+            isTeacher: false,
+            teacherAuthenticated: false,
+            firebaseReady: false,
+            online: true,
+            reviewing: false,
+        };
+
+        // ================================================================
+        // 4. FIREBASE SETUP (with fallback)
+        // ================================================================
+        let db = null;
+        let auth = null;
+        let firestoreReady = false;
+
+        function initFirebase() {
+            try {
+                const app = firebase.initializeApp(CONFIG.firebase);
+                auth = firebase.auth(app);
+                db = firebase.firestore(app);
+
+                // Enable offline persistence
+                db.enablePersistence({ synchronizeTabs: true })
+                    .then(() => { console.log('🔥 Firebase persistence enabled'); })
+                    .catch((err) => {
+                        console.warn('Persistence error:', err);
+                    });
+
+                // Anonymous auth
+                return auth.signInAnonymously()
+                    .then(() => {
+                        firestoreReady = true;
+                        updateConnectionStatus(true);
+                        console.log('🔥 Firebase authenticated');
+                    })
+                    .catch((err) => {
+                        console.warn('Firebase auth failed:', err);
+                        firestoreReady = false;
+                        updateConnectionStatus(false);
+                    });
+            } catch (e) {
+                console.warn('Firebase init failed:', e);
+                firestoreReady = false;
+                updateConnectionStatus(false);
+                return Promise.resolve();
+            }
+        }
+
+        function updateConnectionStatus(online) {
+            state.online = online;
+            const dot = document.getElementById('connDot');
+            const label = document.getElementById('connLabel');
+            const banner = document.getElementById('connBanner');
+            if (online) {
+                dot.className = 'online-dot';
+                label.textContent = 'متصل';
+                banner.classList.remove('visible');
+            } else {
+                dot.className = 'online-dot offline';
+                label.textContent = 'غير متصل';
+                banner.classList.add('visible');
+            }
+        }
+
+        // Retry connection
+        document.getElementById('retryConnBtn').addEventListener('click', () => {
+            updateConnectionStatus(true);
+            if (!firestoreReady) {
+                initFirebase().then(() => {
+                    if (firestoreReady) loadTeacherSettings();
+                });
+            }
+        });
+
+        // ================================================================
+        // 5. TEACHER SETTINGS (Firestore)
+        // ================================================================
+        const TEACHER_CREDENTIALS = { username: 'محمود', password: '14252' };
+        let examSettings = {
+            duration: CONFIG.defaultDuration,
+            startTime: null,
+            endTime: null,
+        };
+        let students = {};
+
+        function loadTeacherSettings() {
+            if (!db) return;
+            try {
+                db.collection('artifacts').doc('examApp').collection('public').doc('data')
+                    .collection('settings').doc('examSettings')
+                    .onSnapshot((doc) => {
+                        if (doc.exists) {
+                            const data = doc.data();
+                            examSettings.duration = data.duration || CONFIG.defaultDuration;
+                            examSettings.startTime = data.startTime || null;
+                            examSettings.endTime = data.endTime || null;
+                            // Update timer
+                            if (!state.examFinished && state.examStarted) {
+                                state.timeRemaining = examSettings.duration * 60;
+                                updateTimerDisplay();
+                            }
+                        }
+                    }, (err) => {
+                        console.warn('Settings listener error:', err);
+                    });
+            } catch (e) { console.warn('Settings load error:', e); }
+        }
+
+        function saveTeacherSettings() {
+            if (!db || !firestoreReady) return;
+            try {
+                db.collection('artifacts').doc('examApp').collection('public').doc('data')
+                    .collection('settings').doc('examSettings')
+                    .set(examSettings, { merge: true })
+                    .catch(e => console.warn('Save settings error:', e));
+            } catch (e) { console.warn('Save settings error:', e); }
+        }
+
+        function loadStudents() {
+            if (!db || !firestoreReady) return;
+            try {
+                db.collection('artifacts').doc('examApp').collection('public').doc('data')
+                    .collection('students')
+                    .onSnapshot((snapshot) => {
+                        const data = {};
+                        snapshot.forEach(doc => {
+                            data[doc.id] = { code: doc.id, ...doc.data() };
+                        });
+                        students = data;
+                        renderTeacherTable();
+                    }, (err) => {
+                        console.warn('Students listener error:', err);
+                    });
+            } catch (e) { console.warn('Students load error:', e); }
+        }
+
+        function saveStudent(name, code) {
+            if (!db || !firestoreReady) return Promise.resolve();
+            try {
+                return db.collection('artifacts').doc('examApp').collection('public').doc('data')
+                    .collection('students').doc(code)
+                    .set({
+                        name: name,
+                        code: code,
+                        status: 'waiting',
+                        attempts: 0,
+                        score: 0,
+                        createdAt: new Date().toISOString()
+                    }, { merge: true })
+                    .catch(e => { console.warn('Save student error:', e); });
+            } catch (e) { console.warn('Save student error:', e); return Promise.resolve(); }
+        }
+
+        function deleteStudent(code) {
+            if (!db || !firestoreReady) return;
+            try {
+                db.collection('artifacts').doc('examApp').collection('public').doc('data')
+                    .collection('students').doc(code).delete()
+                    .catch(e => console.warn('Delete student error:', e));
+            } catch (e) { console.warn('Delete student error:', e); }
+        }
+
+        function resetAllStudents() {
+            if (!db || !firestoreReady) return;
+            try {
+                db.collection('artifacts').doc('examApp').collection('public').doc('data')
+                    .collection('students')
+                    .get()
+                    .then((snapshot) => {
+                        snapshot.forEach(doc => {
+                            doc.ref.delete().catch(e => console.warn('Reset delete error:', e));
+                        });
+                    })
+                    .catch(e => console.warn('Reset students error:', e));
+            } catch (e) { console.warn('Reset students error:', e); }
+        }
+
+        // ================================================================
+        // 6. STUDENT ANSWER SAVING
+        // ================================================================
+        function saveStudentAnswer(questionId, selectedIndex) {
+            if (!db || !firestoreReady || !state.studentCode) return;
+            try {
+                const ref = db.collection('artifacts').doc('examApp').collection('public').doc('data')
+                    .collection('students').doc(state.studentCode);
+                ref.update({
+                    [`answers.${questionId}`]: selectedIndex,
+                    status: 'active',
+                    lastUpdate: new Date().toISOString()
+                }).catch(e => console.warn('Save answer error:', e));
+            } catch (e) { console.warn('Save answer error:', e); }
+        }
+
+        function saveCheatAttempt() {
+            if (!db || !firestoreReady || !state.studentCode) return;
+            try {
+                const ref = db.collection('artifacts').doc('examApp').collection('public').doc('data')
+                    .collection('students').doc(state.studentCode);
+                ref.update({
+                    cheatAttempts: firebase.firestore.FieldValue.increment(1),
+                    lastUpdate: new Date().toISOString()
+                }).catch(e => console.warn('Save cheat error:', e));
+            } catch (e) { console.warn('Save cheat error:', e); }
+        }
+
+        function saveFinalResult(score, total, percentage) {
+            if (!db || !firestoreReady || !state.studentCode) return;
+            try {
+                const ref = db.collection('artifacts').doc('examApp').collection('public').doc('data')
+                    .collection('students').doc(state.studentCode);
+                ref.update({
+                    score: score,
+                    total: total,
+                    percentage: percentage,
+                    status: 'done',
+                    finishedAt: new Date().toISOString()
+                }).catch(e => console.warn('Save result error:', e));
+            } catch (e) { console.warn('Save result error:', e); }
+        }
+
+        // ================================================================
+        // 7. RENDER SLIDES
+        // ================================================================
+        const slideTrack = document.getElementById('slideTrack');
+        const letters = ['أ', 'ب', 'ج', 'د', 'ه', 'و', 'ز', 'ح', 'ط', 'ي', 'ك', 'ل', 'م', 'ن', 'س', 'ع', 'ف', 'ص', 'ق', 'ر'];
+
+        function buildSlides() {
+            let html = '';
+
+            // --- START SLIDE (index 0) ---
+            html += `
+                <div class="slide active" data-index="0">
+                    <div class="start-screen">
+                        <h1>📖 ${CONFIG.examName}</h1>
+                        <p class="sub">${CONFIG.subject} · ${CONFIG.grade}</p>
+                        <div class="meta-grid">
+                            <div class="meta-item"><div class="label">المعلم</div><div class="value">${CONFIG.teacher}</div></div>
+                            <div class="meta-item"><div class="label">عدد الأسئلة</div><div class="value">${QUESTIONS.length}</div></div>
+                            <div class="meta-item"><div class="label">المدة</div><div class="value">${examSettings.duration} دقيقة</div></div>
+                        </div>
+                        <div class="student-login">
+                            <input type="text" id="studentNameInput" placeholder="اكتب اسمك الثلاثي" />
+                            <input type="text" id="studentCodeInput" placeholder="كود الطالب (اختياري)" />
+                            <button class="btn btn-primary" id="startExamBtn">▶ بدء الاختبار</button>
+                        </div>
+                        <button class="teacher-toggle" id="teacherToggleBtn">👨‍🏫 دخول المعلم</button>
+                        <div class="teacher-panel" id="teacherPanel">
+                            <h3>👨‍🏫 لوحة التحكم</h3>
+                            <div class="t-row">
+                                <label>المدة (دقائق)</label>
+                                <input type="number" id="tDuration" value="${examSettings.duration}" min="1" max="120" />
+                                <button class="btn btn-sm btn-primary" id="tSaveSettings">حفظ</button>
+                            </div>
+                            <div class="t-row">
+                                <label>أسماء الطلاب</label>
+                                <textarea id="tStudentNames" placeholder="كل اسم في سطر"></textarea>
+                                <button class="btn btn-sm btn-secondary" id="tAddStudents">إضافة</button>
+                            </div>
+                            <div class="t-actions">
+                                <button class="btn btn-sm btn-danger" id="tResetStudents">إعادة تعيين الكل</button>
+                                <button class="btn btn-sm btn-outline" id="tPrintCodes">طباعة الأرقام</button>
+                            </div>
+                            <div style="overflow-x:auto;">
+                                <table class="student-table" id="tStudentTable">
+                                    <thead><tr><th>#</th><th>الاسم</th><th>الكود</th><th>الحالة</th><th>المحاولات</th><th>النتيجة</th><th>إجراء</th></tr></thead>
+                                    <tbody id="tStudentBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // --- QUESTION SLIDES (index 1 .. QUESTIONS.length) ---
+            QUESTIONS.forEach((q, idx) => {
+                const slideIdx = idx + 1;
+                const isDeduction = q.category === 'deduction';
+                html += `
+                    <div class="slide" data-index="${slideIdx}" data-qid="${q.id}">
+                        <div class="question-text">
+                            <span class="q-num">س ${q.id}</span>
+                            <span class="q-cat">${q.categoryLabel}</span>
+                            ${q.text}
+                        </div>
+                        <div class="options-grid" data-qid="${q.id}">
+                            ${q.options.map((opt, oi) => `
+                                <button class="option-btn" data-qid="${q.id}" data-optindex="${oi}" data-correct="${oi === q.correct ? 'true' : 'false'}">
+                                    <span class="letter">${letters[oi] || oi+1}</span>
+                                    ${opt}
+                                </button>
+                            `).join('')}
+                        </div>
+                        <div class="explanation-box" data-qid="${q.id}">
+                            <span class="label">💡 التفسير</span>
+                            ${q.explanation}
+                        </div>
+                    </div>
+                `;
+            });
+
+            // --- RESULTS SLIDE (last) ---
+            const lastIdx = QUESTIONS.length + 1;
+            html += `
+                <div class="slide" data-index="${lastIdx}">
+                    <div class="results-screen" id="resultsScreen">
+                        <div class="score-ring">
+                            <div class="circle" id="scoreCircle">
+                                <div class="inner">
+                                    <span id="resultScore">0</span>
+                                    <small>من ${QUESTIONS.length}</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div style="text-align:center;font-size:1.2rem;font-weight:600;" id="resultPercent">0%</div>
+                        <div class="cat-breakdown" id="catBreakdown"></div>
+                        <div class="action-group">
+                            <button class="btn btn-secondary" id="reviewBtn">🔍 مراجعة الإجابات</button>
+                            <button class="btn btn-primary" id="downloadCertBtn">📜 تحميل الشهادة</button>
+                            <button class="btn btn-outline" id="resetExamBtn">🔄 العودة للرئيسية</button>
+                        </div>
+                        <div class="cert-preview" id="certPreview">
+                            <div class="cert-title">🏆 شهادة تقدير</div>
+                            <div class="cert-name" id="certName">—</div>
+                            <div class="cert-detail">حصل على نسبة <strong id="certPercent">0%</strong> في اختبار <strong>${CONFIG.examName}</strong></div>
+                            <div class="cert-detail">الدرجة: <strong id="certScore">0</strong> من ${QUESTIONS.length}</div>
+                            <div class="cert-sign">${CONFIG.teacher} · ${new Date().toLocaleDateString('ar-EG')}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            slideTrack.innerHTML = html;
+            state.totalSlides = QUESTIONS.length + 2;
+            updateSlideCounter();
+            attachSlideEvents();
+        }
+
+        // ================================================================
+        // 8. SLIDE NAVIGATION
+        // ================================================================
+        let currentSlide = 0;
+
+        function goToSlide(index) {
+            const slides = slideTrack.querySelectorAll('.slide');
+            if (index < 0 || index >= slides.length) return;
+            if (state.examFinished && index < slides.length - 1) return;
+
+            // If reviewing, prevent navigation
+            if (state.reviewing) return;
+
+            slides.forEach((s, i) => {
+                s.classList.toggle('active', i === index);
+            });
+
+            // Update track transform
+            const offset = -index * 100;
+            slideTrack.style.transform = `translateX(${offset}%)`;
+
+            currentSlide = index;
+            state.currentSlide = index;
+            updateSlideCounter();
+            updateNavButtons();
+            updateProgress();
+
+            // If on results slide, show results
+            if (index === slides.length - 1) {
+                showResults();
+            }
+
+            // Scroll to top
+            document.querySelector('.slides-wrapper').scrollTop = 0;
+        }
+
+        function nextSlide() {
+            if (state.reviewing) return;
+            const slides = slideTrack.querySelectorAll('.slide');
+            if (currentSlide < slides.length - 1) {
+                // If on a question slide, ensure answer is selected
+                if (currentSlide >= 1 && currentSlide <= QUESTIONS.length) {
+                    const qid = QUESTIONS[currentSlide - 1].id;
+                    if (state.answers[qid] === undefined) {
+                        showToast('⚠️ الرجاء اختيار إجابة قبل المتابعة');
+                        return;
+                    }
+                }
+                goToSlide(currentSlide + 1);
+            }
+        }
+
+        function prevSlide() {
+            if (state.reviewing) return;
+            if (currentSlide > 0) {
+                goToSlide(currentSlide - 1);
+            }
+        }
+
+        function updateNavButtons() {
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const finishBtn = document.getElementById('finishBtn');
+            const total = slideTrack.querySelectorAll('.slide').length;
+
+            prevBtn.disabled = currentSlide === 0 || state.reviewing;
+
+            if (currentSlide === total - 1) {
+                nextBtn.classList.add('hidden');
+                finishBtn.classList.add('hidden');
+            } else if (currentSlide === total - 2) {
+                // Last question slide
+                nextBtn.classList.add('hidden');
+                finishBtn.classList.remove('hidden');
+                finishBtn.textContent = '📤 إنهاء الاختبار';
+            } else {
+                nextBtn.classList.remove('hidden');
+                finishBtn.classList.add('hidden');
+                if (currentSlide === 0) {
+                    nextBtn.textContent = '▶ البدء';
+                } else {
+                    nextBtn.textContent = 'التالي ➜';
+                }
+            }
+        }
+
+        function updateSlideCounter() {
+            const total = slideTrack.querySelectorAll('.slide').length;
+            const label = currentSlide === 0 ? 'البداية' :
+                currentSlide === total - 1 ? 'النتيجة' :
+                `سؤال ${currentSlide}`;
+            document.getElementById('slideCounter').textContent = `${label} / ${total-2}`;
+        }
+
+        function updateProgress() {
+            const answered = Object.keys(state.answers).length;
+            const total = QUESTIONS.length;
+            const pct = Math.round((answered / total) * 100);
+            document.getElementById('progressText').textContent = `${answered}/${total}`;
+            document.getElementById('progressFill').style.width = `${pct}%`;
+            document.getElementById('progressLabel').textContent = `${pct}%`;
+        }
+
+        // ================================================================
+        // 9. ANSWER HANDLING
+        // ================================================================
+        function handleOptionClick(e) {
+            const btn = e.currentTarget;
+            const qid = parseInt(btn.dataset.qid);
+            const optIndex = parseInt(btn.dataset.optindex);
+            const isCorrect = btn.dataset.correct === 'true';
+
+            // If reviewing, ignore clicks
+            if (state.reviewing) return;
+
+            // If already answered this question, ignore
+            if (state.answers[qid] !== undefined) return;
+
+            // If exam finished, ignore
+            if (state.examFinished) return;
+
+            // Find the question
+            const q = QUESTIONS.find(q => q.id === qid);
+            if (!q) return;
+
+            // Mark answer
+            state.answers[qid] = optIndex;
+
+            // Update UI
+            const container = btn.closest('.options-grid');
+            container.querySelectorAll('.option-btn').forEach(b => {
+                b.classList.add('disabled');
+                const idx = parseInt(b.dataset.optindex);
+                if (idx === optIndex) {
+                    b.classList.add('selected');
+                }
+                if (idx === q.correct) {
+                    // In review mode we'll show correct, but for now just mark selected
+                }
+            });
+
+            // Update streak
+            if (isCorrect) {
+                state.streak += 1;
+                if (state.streak > state.maxStreak) state.maxStreak = state.streak;
+                playSound('correct');
+            } else {
+                state.streak = 0;
+                playSound('wrong');
+            }
+            document.getElementById('streakDisplay').textContent = state.streak;
+
+            // Show explanation
+            const expBox = document.querySelector(`.explanation-box[data-qid="${qid}"]`);
+            if (expBox) {
+                expBox.classList.add('visible');
+            }
+
+            // Save to Firebase
+            saveStudentAnswer(qid, optIndex);
+
+            // Update progress
+            updateProgress();
+
+            // Auto-advance after delay (except last question)
+            const total = QUESTIONS.length;
+            if (currentSlide < total) {
+                const isLast = currentSlide === total;
+                if (!isLast) {
+                    setTimeout(() => {
+                        if (!state.reviewing && !state.examFinished) {
+                            nextSlide();
+                        }
+                    }, 600);
+                }
+            }
+        }
+
+        // ================================================================
+        // 10. TIMER
+        // ================================================================
+        function startTimer() {
+            if (state.timerInterval) return;
+            state.timeRemaining = examSettings.duration * 60;
+            updateTimerDisplay();
+            state.timerInterval = setInterval(() => {
+                state.timeRemaining -= 1;
+                updateTimerDisplay();
+                if (state.timeRemaining <= 0) {
+                    clearInterval(state.timerInterval);
+                    state.timerInterval = null;
+                    finishExam(true);
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(state.timeRemaining / 60);
+            const secs = state.timeRemaining % 60;
+            document.getElementById('timerDisplay').textContent =
+                `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            if (state.timeRemaining < 60) {
+                document.getElementById('timerBadge').classList.add('danger');
+            } else {
+                document.getElementById('timerBadge').classList.remove('danger');
+            }
+        }
+
+        // ================================================================
+        // 11. FINISH EXAM
+        // ================================================================
+        function finishExam(timeUp = false) {
+            if (state.examFinished) return;
+            state.examFinished = true;
+            if (state.timerInterval) {
+                clearInterval(state.timerInterval);
+                state.timerInterval = null;
+            }
+
+            // Go to results
+            const slides = slideTrack.querySelectorAll('.slide');
+            goToSlide(slides.length - 1);
+
+            // Disable all options
+            document.querySelectorAll('.option-btn').forEach(b => b.classList.add('disabled'));
+
+            // Save results
+            const results = calculateResults();
+            saveFinalResult(results.score, results.total, results.percentage);
+
+            // Show confetti if >= 90%
+            if (results.percentage >= 90) {
+                launchConfetti();
+            }
+
+            // Play sound
+            if (timeUp) {
+                playSound('timeup');
+                showToast('⏰ انتهى الوقت!');
+            } else {
+                playSound('finish');
+            }
+        }
+
+        function calculateResults() {
+            let correct = 0;
+            QUESTIONS.forEach(q => {
+                if (state.answers[q.id] === q.correct) correct++;
+            });
+            const total = QUESTIONS.length;
+            const pct = Math.round((correct / total) * 100);
+
+            // Category breakdown
+            const cats = {
+                linguistics: { label: 'اللغويات', total: 0, correct: 0 },
+                comprehension: { label: 'الفهم', total: 0, correct: 0 },
+                deduction: { label: 'الاستنتاج', total: 0, correct: 0 },
+            };
+            QUESTIONS.forEach(q => {
+                cats[q.category].total++;
+                if (state.answers[q.id] === q.correct) cats[q.category].correct++;
+            });
+
+            return { score: correct, total, percentage: pct, cats };
+        }
+
+        function showResults() {
+            const results = calculateResults();
+            document.getElementById('resultScore').textContent = results.score;
+            document.getElementById('resultPercent').textContent = `${results.percentage}%`;
+
+            // Circle fill
+            const circle = document.getElementById('scoreCircle');
+            const pct = results.percentage;
+            circle.style.background =
+                `conic-gradient(var(--primary) ${pct}%, var(--bg-panel) ${pct}%)`;
+
+            // Category breakdown
+            const container = document.getElementById('catBreakdown');
+            container.innerHTML = '';
+            const colors = { linguistics: '#4ECDC4', comprehension: '#FFD93D', deduction: '#FF6B6B' };
+            Object.entries(results.cats).forEach(([key, data]) => {
+                const div = document.createElement('div');
+                div.className = 'cat-item';
+                div.innerHTML = `
+                    <div class="cat-name">${data.label}</div>
+                    <div class="cat-score" style="color:${colors[key] || '#fff'}">${data.correct}/${data.total}</div>
+                `;
+                container.appendChild(div);
+            });
+
+            // Certificate
+            document.getElementById('certName').textContent = state.studentName || 'الطالب';
+            document.getElementById('certPercent').textContent = `${results.percentage}%`;
+            document.getElementById('certScore').textContent = results.score;
+        }
+
+        // ================================================================
+        // 12. REVIEW MODE
+        // ================================================================
+        function enterReviewMode() {
+            state.reviewing = true;
+            const slides = slideTrack.querySelectorAll('.slide');
+
+            // Go through each question slide and show correct/wrong
+            QUESTIONS.forEach((q, idx) => {
+                const slideIdx = idx + 1;
+                const slide = slides[slideIdx];
+                if (!slide) return;
+
+                const selected = state.answers[q.id];
+                const options = slide.querySelectorAll('.option-btn');
+
+                options.forEach((btn, oi) => {
+                    btn.classList.add('disabled');
+                    if (oi === q.correct) {
+                        btn.classList.add('correct-reveal');
+                    }
+                    if (selected !== undefined && oi === selected && oi !== q.correct) {
+                        btn.classList.add('wrong-reveal');
+                    }
+                    if (selected !== undefined && oi === selected && oi === q.correct) {
+                        btn.classList.add('selected');
+                    }
+                });
+
+                // Show explanation
+                const expBox = slide.querySelector('.explanation-box');
+                if (expBox) expBox.classList.add('visible');
+            });
+
+            // Disable navigation buttons
+            document.getElementById('prevBtn').disabled = true;
+            document.getElementById('nextBtn').classList.add('hidden');
+            document.getElementById('finishBtn').classList.add('hidden');
+
+            // Go to first question
+            goToSlide(1);
+            showToast('🔍 وضع المراجعة — الإجابات الصحيحة باللون الفيروزي');
+        }
+
+        // ================================================================
+        // 13. CONFETTI
+        // ================================================================
+        function launchConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const particles = [];
+            const colors = ['#4ECDC4', '#FFD93D', '#FF6B6B', '#A78BFA', '#F472B6', '#34D399'];
+
+            for (let i = 0; i < 180; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    w: Math.random() * 8 + 4,
+                    h: Math.random() * 6 + 3,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    vx: (Math.random() - 0.5) * 3,
+                    vy: Math.random() * 4 + 2,
+                    rot: Math.random() * 360,
+                    rv: (Math.random() - 0.5) * 6,
+                    opacity: 1,
+                });
+            }
+
+            let frame = 0;
+
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let alive = false;
+                particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.rot += p.rv;
+                    p.vy += 0.05;
+                    if (p.y < canvas.height + 20) alive = true;
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rot * Math.PI) / 180);
+                    ctx.globalAlpha = Math.min(1, p.opacity);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+                if (alive && frame < 200) {
+                    frame++;
+                    requestAnimationFrame(draw);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            draw();
+        }
+
+        // ================================================================
+        // 14. SOUND (Web Audio fallback)
+        // ================================================================
+        function playSound(type) {
+            try {
+                const ctx = new(window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                gain.gain.value = 0.08;
+
+                if (type === 'correct') {
+                    osc.frequency.value = 523;
+                    osc.start(ctx.currentTime);
+                    osc.stop(ctx.currentTime + 0.12);
+                    setTimeout(() => {
+                        const o2 = ctx.createOscillator();
+                        const g2 = ctx.createGain();
+                        o2.connect(g2);
+                        g2.connect(ctx.destination);
+                        g2.gain.value = 0.08;
+                        o2.frequency.value = 659;
+                        o2.start(ctx.currentTime + 0.12);
+                        o2.stop(ctx.currentTime + 0.24);
+                    }, 100);
+                } else if (type === 'wrong') {
+                    osc.frequency.value = 330;
+                    osc.start(ctx.currentTime);
+                    osc.stop(ctx.currentTime + 0.2);
+                } else if (type === 'finish') {
+                    [523, 659, 784].forEach((f, i) => {
+                        setTimeout(() => {
+                            const o = ctx.createOscillator();
+                            const g = ctx.createGain();
+                            o.connect(g);
+                            g.connect(ctx.destination);
+                            g.gain.value = 0.07;
+                            o.frequency.value = f;
+                            o.start(ctx.currentTime);
+                            o.stop(ctx.currentTime + 0.15);
+                        }, i * 180);
+                    });
+                } else if (type === 'timeup') {
+                    osc.frequency.value = 440;
+                    osc.start(ctx.currentTime);
+                    osc.stop(ctx.currentTime + 0.5);
+                    setTimeout(() => {
+                        const o2 = ctx.createOscillator();
+                        const g2 = ctx.createGain();
+                        o2.connect(g2);
+                        g2.connect(ctx.destination);
+                        g2.gain.value = 0.07;
+                        o2.frequency.value = 330;
+                        o2.start(ctx.currentTime + 0.5);
+                        o2.stop(ctx.currentTime + 0.7);
+                    }, 400);
+                }
+            } catch (e) { /* silent fallback */ }
+        }
+
+        // ================================================================
+        // 15. TOAST
+        // ================================================================
+        function showToast(msg) {
+            const existing = document.querySelector('.toast-msg');
+            if (existing) existing.remove();
+            const div = document.createElement('div');
+            div.className = 'toast-msg';
+            div.textContent = msg;
+            Object.assign(div.style, {
+                position: 'fixed',
+                bottom: '30px',
+                left: '50%',
+                transform: 'translateX(-50%)',
+                background: 'rgba(19,25,51,0.95)',
+                color: '#fff',
+                padding: '12px 28px',
+                borderRadius: '40px',
+                border: '1px solid var(--primary)',
+                backdropFilter: 'blur(12px)',
+                fontSize: '0.9rem',
+                fontWeight: '500',
+                zIndex: '9999',
+                boxShadow: '0 12px 40px rgba(0,0,0,0.6)',
+                maxWidth: '90%',
+                textAlign: 'center',
+                transition: 'opacity 0.3s ease',
+                fontFamily: 'var(--font)',
+            });
+            document.body.appendChild(div);
+            setTimeout(() => {
+                div.style.opacity = '0';
+                setTimeout(() => div.remove(), 400);
+            }, 3000);
+        }
+
+        // ================================================================
+        // 16. ATTACH EVENTS
+        // ================================================================
+        function attachSlideEvents() {
+            // Option buttons
+            document.querySelectorAll('.option-btn').forEach(btn => {
+                btn.removeEventListener('click', handleOptionClick);
+                btn.addEventListener('click', handleOptionClick);
+            });
+
+            // Navigation
+            document.getElementById('nextBtn').addEventListener('click', nextSlide);
+            document.getElementById('prevBtn').addEventListener('click', prevSlide);
+            document.getElementById('finishBtn').addEventListener('click', () => finishExam(false));
+
+            // Map modal
+            document.getElementById('progressBadge').addEventListener('click', openMapModal);
+            document.getElementById('closeMapBtn').addEventListener('click', closeMapModal);
+
+            // Start exam
+            document.getElementById('startExamBtn').addEventListener('click', startExam);
+
+            // Teacher toggle
+            document.getElementById('teacherToggleBtn').addEventListener('click', toggleTeacherPanel);
+
+            // Review
+            document.getElementById('reviewBtn').addEventListener('click', enterReviewMode);
+
+            // Reset exam
+            document.getElementById('resetExamBtn').addEventListener('click', resetExam);
+
+            // Download certificate
+            document.getElementById('downloadCertBtn').addEventListener('click', downloadCertificate);
+
+            // Teacher controls
+            document.getElementById('tSaveSettings').addEventListener('click', saveTeacherSettingsFromUI);
+            document.getElementById('tAddStudents').addEventListener('click', addStudentsFromUI);
+            document.getElementById('tResetStudents').addEventListener('click', () => {
+                if (confirm('هل أنت متأكد من حذف جميع الطلاب؟')) {
+                    resetAllStudents();
+                    students = {};
+                    renderTeacherTable();
+                }
+            });
+            document.getElementById('tPrintCodes').addEventListener('click', printCodes);
+
+            // Cheat overlay
+            document.getElementById('cheatAckBtn').addEventListener('click', () => {
+                document.getElementById('cheatOverlay').classList.remove('visible');
+            });
+
+            // Blur detection for cheating
+            document.addEventListener('visibilitychange', handleVisibilityChange);
+            window.addEventListener('blur', handleBlur);
+
+            // Keyboard shortcuts
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    nextSlide();
+                } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    prevSlide();
+                }
+            });
+
+            // Update nav buttons initially
+            updateNavButtons();
+            updateProgress();
+
+            // Pre-fill teacher credentials
+            document.getElementById('teacherToggleBtn').addEventListener('click', () => {
+                // Check if teacher auth is needed
+                if (!state.teacherAuthenticated) {
+                    const pwd = prompt('👨‍🏫 كلمة مرور المعلم:');
+                    if (pwd === TEACHER_CREDENTIALS.password) {
+                        state.teacherAuthenticated = true;
+                        document.getElementById('teacherPanel').classList.add('visible');
+                        document.getElementById('teacherToggleBtn').textContent = '🔒 إخفاء لوحة المعلم';
+                        loadStudents();
+                        loadTeacherSettings();
+                    } else if (pwd !== null) {
+                        showToast('❌ كلمة مرور خاطئة');
+                    }
+                } else {
+                    document.getElementById('teacherPanel').classList.toggle('visible');
+                    document.getElementById('teacherToggleBtn').textContent =
+                        document.getElementById('teacherPanel').classList.contains('visible') ?
+                        '🔒 إخفاء لوحة المعلم' : '👨‍🏫 دخول المعلم';
+                }
+            });
+
+            // Student name input - Enter key
+            document.getElementById('studentNameInput').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') startExam();
+            });
+            document.getElementById('studentCodeInput').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') startExam();
+            });
+        }
+
+        // ================================================================
+        // 17. START EXAM
+        // ================================================================
+        function startExam() {
+            if (state.examStarted) return;
+            const nameInput = document.getElementById('studentNameInput');
+            const codeInput = document.getElementById('studentCodeInput');
+            const name = nameInput.value.trim();
+            let code = codeInput.value.trim();
+
+            if (!name) {
+                showToast('⚠️ الرجاء كتابة اسمك');
+                nameInput.focus();
+                return;
+            }
+
+            // Generate code if not provided
+            if (!code) {
+                code = 'STU' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substring(2, 5).toUpperCase();
+                codeInput.value = code;
+            }
+
+            state.studentName = name;
+            state.studentCode = code;
+            state.examStarted = true;
+
+            // Save student to Firebase
+            saveStudent(name, code);
+
+            // Shuffle options for this student (prevent memorization)
+            shuffleOptions();
+
+            // Start timer
+            startTimer();
+
+            // Go to first question
+            goToSlide(1);
+
+            // Update UI
+            document.getElementById('startExamBtn').textContent = '⏳ جارٍ...';
+            document.getElementById('startExamBtn').disabled = true;
+            setTimeout(() => {
+                document.getElementById('startExamBtn').textContent = '▶ بدء الاختبار';
+                document.getElementById('startExamBtn').disabled = false;
+            }, 1000);
+
+            showToast(`👋 مرحباً ${name}! أجب على جميع الأسئلة.`);
+            playSound('finish');
+        }
+
+        // ================================================================
+        // 18. SHUFFLE OPTIONS (anti-cheat)
+        // ================================================================
+        function shuffleOptions() {
+            // For each question, shuffle the options while keeping track of correct index
+            QUESTIONS.forEach((q, idx) => {
+                const slideIdx = idx + 1;
+                const slide = slideTrack.querySelector(`.slide[data-index="${slideIdx}"]`);
+                if (!slide) return;
+
+                const container = slide.querySelector('.options-grid');
+                const btns = container.querySelectorAll('.option-btn');
+                const options = q.options.map((text, i) => ({ text, correct: i === q.correct, index: i }));
+
+                // Shuffle
+                for (let i = options.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [options[i], options[j]] = [options[j], options[i]];
+                }
+
+                // Update q.options and correct index
+                q.options = options.map(o => o.text);
+                q.correct = options.findIndex(o => o.correct);
+
+                // Update DOM
+                btns.forEach((btn, oi) => {
+                    if (oi < options.length) {
+                        btn.textContent = options[oi].text;
+                        btn.dataset.correct = options[oi].correct ? 'true' : 'false';
+                        btn.dataset.optindex = oi;
+                        // Reset letter
+                        const letterSpan = btn.querySelector('.letter');
+                        if (letterSpan) letterSpan.textContent = letters[oi] || (oi + 1);
+                    }
+                });
+            });
+        }
+
+        // ================================================================
+        // 19. MAP MODAL
+        // ================================================================
+        function openMapModal() {
+            const grid = document.getElementById('mapGrid');
+            grid.innerHTML = '';
+            QUESTIONS.forEach((q, idx) => {
+                const dot = document.createElement('div');
+                dot.className = 'map-dot';
+                const answered = state.answers[q.id] !== undefined;
+                if (answered) dot.classList.add('answered');
+                if (idx + 1 === currentSlide && currentSlide <= QUESTIONS.length) dot.classList.add('current');
+                dot.textContent = q.id;
+                dot.addEventListener('click', () => {
+                    closeMapModal();
+                    if (!state.examFinished && !state.reviewing) {
+                        goToSlide(idx + 1);
+                    } else {
+                        showToast('⚠️ لا يمكن التنقل أثناء المراجعة أو بعد الانتهاء');
+                    }
+                });
+                grid.appendChild(dot);
+            });
+            document.getElementById('mapModal').classList.add('visible');
+        }
+
+        function closeMapModal() {
+            document.getElementById('mapModal').classList.remove('visible');
+        }
+
+        // ================================================================
+        // 20. TEACHER PANEL
+        // ================================================================
+        function toggleTeacherPanel() {
+            if (!state.teacherAuthenticated) {
+                const pwd = prompt('👨‍🏫 كلمة مرور المعلم:');
+                if (pwd === TEACHER_CREDENTIALS.password) {
+                    state.teacherAuthenticated = true;
+                    document.getElementById('teacherPanel').classList.add('visible');
+                    document.getElementById('teacherToggleBtn').textContent = '🔒 إخفاء لوحة المعلم';
+                    loadStudents();
+                    loadTeacherSettings();
+                } else if (pwd !== null) {
+                    showToast('❌ كلمة مرور خاطئة');
+                }
+                return;
+            }
+            const panel = document.getElementById('teacherPanel');
+            panel.classList.toggle('visible');
+            document.getElementById('teacherToggleBtn').textContent =
+                panel.classList.contains('visible') ? '🔒 إخفاء لوحة المعلم' : '👨‍🏫 دخول المعلم';
+        }
+
+        function saveTeacherSettingsFromUI() {
+            const dur = parseInt(document.getElementById('tDuration').value);
+            if (dur > 0) {
+                examSettings.duration = dur;
+                saveTeacherSettings();
+                showToast('✅ تم حفظ الإعدادات');
+                if (!state.examStarted) {
+                    state.timeRemaining = dur * 60;
+                    updateTimerDisplay();
+                    document.querySelector('.start-screen .meta-item:last-child .value').textContent = `${dur} دقيقة`;
+                }
+            } else {
+                showToast('⚠️ الرجاء إدخال مدة صحيحة');
+            }
+        }
+
+        function addStudentsFromUI() {
+            const text = document.getElementById('tStudentNames').value;
+            const names = text.split('\n').map(s => s.trim()).filter(s => s.length > 0);
+            if (names.length === 0) {
+                showToast('⚠️ الرجاء إدخال أسماء الطلاب');
+                return;
+            }
+            let added = 0;
+            names.forEach(name => {
+                const code = 'STU' + Date.now().toString(36).toUpperCase() +
+                    Math.random().toString(36).substring(2, 5).toUpperCase();
+                saveStudent(name, code).then(() => {
+                    added++;
+                    if (added === names.length) {
+                        showToast(`✅ تم إضافة ${added} طالب`);
+                        document.getElementById('tStudentNames').value = '';
+                        loadStudents();
+                    }
+                });
+            });
+        }
+
+        function renderTeacherTable() {
+            const tbody = document.getElementById('tStudentBody');
+            tbody.innerHTML = '';
+            const entries = Object.entries(students);
+            if (entries.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="color:var(--text-dim);padding:16px;">لا يوجد طلاب</td></tr>';
+                return;
+            }
+            entries.forEach(([code, data], idx) => {
+                const tr = document.createElement('tr');
+                const statusClass = data.status === 'done' ? 'done' : data.status === 'active' ? 'active' : 'waiting';
+                const statusLabel = data.status === 'done' ? '✅ منتهي' : data.status === 'active' ? '🟢 نشط' : '⏳ منتظر';
+                tr.innerHTML = `
+                    <td>${idx+1}</td>
+                    <td>${data.name || '—'}</td>
+                    <td style="font-size:0.7rem;direction:ltr;">${code}</td>
+                    <td><span class="status-badge ${statusClass}">${statusLabel}</span></td>
+                    <td>${data.attempts || 0}</td>
+                    <td>${data.score || 0}/${QUESTIONS.length}</td>
+                    <td><button class="btn btn-sm btn-danger" data-code="${code}" style="padding:2px 10px;font-size:0.7rem;">✕</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Delete buttons
+            tbody.querySelectorAll('[data-code]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const code = btn.dataset.code;
+                    if (confirm(`هل تريد حذف الطالب ${students[code]?.name || code}؟`)) {
+                        deleteStudent(code);
+                        delete students[code];
+                        renderTeacherTable();
+                    }
+                });
+            });
+        }
+
+        function printCodes() {
+            const entries = Object.entries(students);
+            if (entries.length === 0) {
+                showToast('⚠️ لا يوجد طلاب لطباعة أرقامهم');
+                return;
+            }
+            let text = 'أرقام جلوس الطلاب\n' + '='.repeat(40) + '\n\n';
+            entries.forEach(([code, data], idx) => {
+                text += `${idx+1}. ${data.name || 'طالب'} — الكود: ${code}\n`;
+            });
+            text += '\n' + '='.repeat(40) + `\nتاريخ: ${new Date().toLocaleDateString('ar-EG')}`;
+
+            // Create a temporary textarea for copying
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('📋 تم نسخ الأرقام إلى الحافظة');
+            } catch (e) {
+                showToast('📋 انسخ النص يدوياً');
+            }
+            document.body.removeChild(ta);
+        }
+
+        // ================================================================
+        // 21. ANTI-CHEAT
+        // ================================================================
+        let blurCount = 0;
+
+        function handleVisibilityChange() {
+            if (document.hidden && state.examStarted && !state.examFinished) {
+                blurCount++;
+                state.cheatAttempts++;
+                saveCheatAttempt();
+                document.getElementById('cheatOverlay').classList.add('visible');
+                playSound('wrong');
+                showToast(`⚠️ تنبيه: تم تسجيل محاولة غش (${blurCount})`);
+            }
+        }
+
+        function handleBlur() {
+            if (state.examStarted && !state.examFinished) {
+                // Already handled by visibilitychange, but just in case
+            }
+        }
+
+        // ================================================================
+        // 22. RESET EXAM
+        // ================================================================
+        function resetExam() {
+            if (confirm('هل تريد العودة إلى الشاشة الرئيسية؟ سيتم فقدان تقدمك.')) {
+                state.examStarted = false;
+                state.examFinished = false;
+                state.reviewing = false;
+                state.answers = {};
+                state.streak = 0;
+                state.cheatAttempts = 0;
+                if (state.timerInterval) {
+                    clearInterval(state.timerInterval);
+                    state.timerInterval = null;
+                }
+                state.timeRemaining = examSettings.duration * 60;
+                updateTimerDisplay();
+                document.getElementById('streakDisplay').textContent = '0';
+                document.getElementById('timerBadge').classList.remove('danger');
+
+                // Reset all slides
+                document.querySelectorAll('.slide').forEach((slide, idx) => {
+                    slide.classList.toggle('active', idx === 0);
+                    // Reset options
+                    const options = slide.querySelectorAll('.option-btn');
+                    options.forEach(btn => {
+                        btn.classList.remove('selected', 'correct-reveal', 'wrong-reveal', 'disabled');
+                    });
+                    // Hide explanations
+                    const exp = slide.querySelector('.explanation-box');
+                    if (exp) exp.classList.remove('visible');
+                });
+
+                slideTrack.style.transform = 'translateX(0%)';
+                currentSlide = 0;
+                state.currentSlide = 0;
+                updateSlideCounter();
+                updateNavButtons();
+                updateProgress();
+
+                // Reset start screen
+                document.getElementById('startExamBtn').textContent = '▶ بدء الاختبار';
+                document.getElementById('startExamBtn').disabled = false;
+
+                // Hide results screen extras
+                document.getElementById('certPreview').classList.remove('visible');
+
+                showToast('🔄 تم إعادة ضبط الاختبار');
+            }
+        }
+
+        // ================================================================
+        // 23. DOWNLOAD CERTIFICATE (Canvas)
+        // ================================================================
+        function downloadCertificate() {
+            const name = state.studentName || 'الطالب';
+            const score = document.getElementById('resultScore').textContent;
+            const pct = document.getElementById('resultPercent').textContent;
+
+            // Create canvas
+            const canvas = document.createElement('canvas');
+            canvas.width = 700;
+            canvas.height = 500;
+            const ctx = canvas.getContext('2d');
+
+            // Background
+            const grad = ctx.createLinearGradient(0, 0, 700, 500);
+            grad.addColorStop(0, '#0A0E27');
+            grad.addColorStop(0.5, '#131933');
+            grad.addColorStop(1, '#0A0E27');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 700, 500);
+
+            // Border
+            ctx.strokeStyle = '#FFD93D';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(20, 20, 660, 460);
+
+            // Inner border
+            ctx.strokeStyle = 'rgba(255,217,61,0.3)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(30, 30, 640, 440);
+
+            // Title
+            ctx.fillStyle = '#FFD93D';
+            ctx.font = 'bold 32px "Segoe UI", "Tahoma", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🏆 شهادة تقدير', 350, 90);
+
+            // Decorative line
+            ctx.beginPath();
+            ctx.moveTo(150, 108);
+            ctx.lineTo(550, 108);
+            ctx.strokeStyle = 'rgba(78,205,196,0.4)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Name
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 40px "Segoe UI", "Tahoma", sans-serif';
+            ctx.fillText(name, 350, 180);
+
+            // Details
+            ctx.fillStyle = '#C8D6E5';
+            ctx.font = '20px "Segoe UI", "Tahoma", sans-serif';
+            ctx.fillText(`حصل على نسبة ${pct} في اختبار "${CONFIG.examName}"`, 350, 240);
+
+            ctx.font = '18px "Segoe UI", "Tahoma", sans-serif';
+            ctx.fillText(`الدرجة: ${score} من ${QUESTIONS.length}`, 350, 280);
+
+            // Subject
+            ctx.fillStyle = '#8892B0';
+            ctx.font = '16px "Segoe UI", "Tahoma", sans-serif';
+            ctx.fillText(`المادة: ${CONFIG.subject} · ${CONFIG.grade}`, 350, 320);
+
+            // Signature
+            ctx.fillStyle = '#4ECDC4';
+            ctx.font = '18px "Segoe UI", "Tahoma", sans-serif';
+            ctx.fillText(`━━━━━━━━━━━━━━━━━━━━`, 350, 370);
+            ctx.fillStyle = '#C8D6E5';
+            ctx.font = '16px "Segoe UI", "Tahoma", sans-serif';
+            ctx.fillText(`${CONFIG.teacher}`, 350, 400);
+
+            // Date
+            ctx.fillStyle = '#8892B0';
+            ctx.font = '14px "Segoe UI", "Tahoma", sans-serif';
+            ctx.fillText(new Date().toLocaleDateString('ar-EG'), 350, 435);
+
+            // Convert to image and download
+            const link = document.createElement('a');
+            link.download = `شهادة_${name}_${CONFIG.examName}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast('📜 تم تحميل الشهادة');
+        }
+
+        // ================================================================
+        // 24. INIT
+        // ================================================================
+        function init() {
+            buildSlides();
+
+            // Init Firebase
+            initFirebase().then(() => {
+                if (firestoreReady) {
+                    loadTeacherSettings();
+                    loadStudents();
+                }
+            });
+
+            // Connection monitoring
+            window.addEventListener('online', () => {
+                updateConnectionStatus(true);
+                if (!firestoreReady) {
+                    initFirebase().then(() => {
+                        if (firestoreReady) { loadTeacherSettings();
+                            loadStudents(); }
+                    });
+                }
+            });
+            window.addEventListener('offline', () => {
+                updateConnectionStatus(false);
+            });
+
+            console.log('🚀 Exam App initialized');
+            console.log(`📚 ${QUESTIONS.length} questions loaded`);
+        }
+
+        // Start
+        init();
+
+        // ================================================================
+        // 25. EXTRA: Handle resize for confetti
+        // ================================================================
+        window.addEventListener('resize', () => {
+            const canvas = document.getElementById('confetti-canvas');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        console.log('✅ نظام الاختبار جاهز');
+        console.log(`📖 ${CONFIG.examName} · ${CONFIG.subject}`);
+        console.log(`👨‍🏫 ${CONFIG.teacher} · ${CONFIG.grade}`);
+        console.log(`🔢 ${QUESTIONS.length} سؤال · ${examSettings.duration} دقيقة`);
+    </script>
+
+</body>
+</html>
